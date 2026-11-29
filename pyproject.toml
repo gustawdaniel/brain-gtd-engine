@@ -1,0 +1,78 @@
+[project]
+name = "brain-gtd-engine"
+version = "0.1.0"
+description = "Brain OS GTD Engine, Inbox, Daily Journal generator and Telemetry Hub."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.0.0",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "markdown>=3.6",
+    "psycopg2-binary>=2.9.9",
+    "google-api-python-client>=2.100.0",
+    "google-auth>=2.20.0",
+    "google-auth-httplib2>=0.2.0",
+    "google-auth-oauthlib>=1.0.0",
+    "agno>=3.1.0",
+    "openai>=1.50.0",
+    "groq>=0.9.0",
+    "tavily-python>=0.8.0",
+    "duckduckgo-search>=8.0.0",
+    "ddgs>=9.0.0",
+    "sentry-sdk[fastapi]>=2.0.0",
+]
+
+# Testy: ten sam kontrakt na obu backendach (SQLite i Postgres) — patrz tests/conftest.py.
+[dependency-groups]
+dev = [
+    "pytest>=8.2.0",
+]
+
+# `src/` nie ma `__init__.py`, więc pytest musi dodać katalog pakietu do sys.path.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[project.scripts]
+gtd-engine = "src.main:main"
+
+
+# --- typowanie (roadmap 2.7b) -------------------------------------------------
+# Cel: dojść do `--strict` bez wielkiego, niebezpiecznego commita. Zestaw poniżej
+# przechodzi na zero błędów; każdy kolejny krok włącza się osobno, gdy poprzedni
+# jest zielony w CI:
+#   1. (zrobione) zestaw łagodny + check_untyped_defs → 0 błędów
+#   2. (zrobione) warn_return_any                     → 0 błędów (naprawione 17)
+#   3. disallow_untyped_defs                          → 72 błędy do naprawy
+#   4. strict                                         → 168 błędów do naprawy
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+# Bez tego mypy traktuje pliki w `src/` jako moduły najwyższego poziomu
+# i wywala się na `from . import ...` („No parent module”): katalog nie ma
+# `__init__.py`, więc nazwę pakietu trzeba mu podać jawnie.
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "."
+check_untyped_defs = true
+# Krok 2 (zrobione 2026-11-11): 17 → 0 błędów. `Any` wracające z `json.loads`
+# i `httpx` jawnie zawężamy (isinstance) albo rzutujemy (cast) w miejscu zwrotu.
+warn_return_any = true
+no_implicit_optional = true
+strict_equality = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unused_configs = true
+# Biblioteki bez stubów (googleapiclient, agno, ddgs, tavily) nie mogą blokować CI.
+ignore_missing_imports = true

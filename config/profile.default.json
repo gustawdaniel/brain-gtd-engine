@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "_readme": "Profil instalacji: JEDYNE miejsce na personalizację właściciela. Ten plik w obrazie jest neutralny i nie zawiera żadnych danych osobowych — instalacja nadpisuje go plikiem GTD_PROFILE_FILE (domyślnie /brain/gtd/profile.json). Puste owner.name = 'użytkownika systemu'.",
+  "owner": {
+    "name": "",
+    "workstations": []
+  },
+  "assistant_role": "osobistym asystentem i Chief of Staff",
+  "github_owner": "",
+  "calendar_categories": [
+    {
+      "color_id": "5",
+      "label": "Spotkania i relacje",
+      "keywords": ["spotkanie", "meeting", "rozmowa", "hr"]
+    },
+    {
+      "color_id": "3",
+      "label": "Nauka i badania",
+      "keywords": ["nauka", "studia", "study", "egzamin"]
+    },
+    {
+      "color_id": "11",
+      "label": "Deep work",
+      "keywords": ["kod", "dev", "bug", "tech"]
+    },
+    {
+      "color_id": "2",
+      "label": "Sport i zdrowie",
+      "keywords": ["sport", "trening", "bieg", "siłownia"]
+    },
+    {
+      "color_id": "8",
+      "label": "Podróże i logistyka",
+      "keywords": ["podróż", "lot", "pociąg", "dojazd"]
+    },
+    {
+      "color_id": "7",
+      "label": "Dom i sprawy osobiste",
+      "keywords": ["zakupy", "sklep", "dom", "apteka"]
+    },
+    {
+      "color_id": "9",
+      "label": "Praca i finanse",
+      "keywords": ["praca", "faktura", "business", "finanse"]
+    }
+  ]
+}

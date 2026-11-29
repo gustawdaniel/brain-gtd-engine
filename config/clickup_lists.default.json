@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "_readme": "Generyczna siatka list ClickUp. Bez ID — te są per workspace i trafiają do pliku instalacji (GTD_CLICKUP_LISTS_FILE, domyślnie /brain/gtd/clickup_lists.json). Silnik dopasuje wpisy do list w ClickUp po 'path' albo unikalnej 'name' i zapisze ID w pliku instalacji. 'aliases' to słowa kluczowe routera — edytuj ręcznie.",
+  "default": "inbox",
+  "lists": {
+    "inbox": {
+      "name": "Inbox",
+      "description": "Wszystko niepewne i niesklasyfikowane — do triage'u.",
+      "aliases": ["in", "inbox", "default"]
+    },
+    "learning": {
+      "name": "learning",
+      "description": "Nauka, kursy, książki techniczne, notatki.",
+      "aliases": ["nauka", "science"]
+    },
+    "health": {
+      "name": "health",
+      "description": "Zdrowie, trening, nawyki, wizyty.",
+      "aliases": ["zdrowie", "trening", "habits"]
+    },
+    "home": {
+      "name": "home",
+      "description": "Dom, zakupy, sprawy domowe.",
+      "aliases": ["dom", "zakupy"]
+    },
+    "reading": {
+      "name": "reading",
+      "description": "Książki i artykuły: do przeczytania / przeczytane.",
+      "aliases": ["ksiazki", "do-przeczytania"]
+    },
+    "ideas": {
+      "name": "ideas",
+      "description": "Pomysły i rzeczy 'kiedyś'.",
+      "aliases": ["pomysly", "someday"]
+    }
+  }
+}

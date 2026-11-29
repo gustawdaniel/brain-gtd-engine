@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "_readme": "Generyczna, PUSTA siatka rozpoznawania projektów w dzienniku. Repozytoria, kursy i słowa kluczowe są danymi instalacji — trafiają do GTD_JOURNAL_PROJECTS_FILE (domyślnie /brain/gtd/journal_projects.json), a repozytoria i aliasy z rejestru projektów (GTD_PROJECTS_CONFIG) są brane automatycznie.",
+  "github_owner": "",
+  "repos": {},
+  "study_courses": [],
+  "learning_topics": [],
+  "ignored": [
+    "",
+    "home",
+    "terminal",
+    "system",
+    "other",
+    "unknown",
+    "desktop",
+    "pulpit",
+    "finder",
+    "zsh",
+    "fish",
+    "bash",
+    "tmux",
+    "media",
+    "downloads",
+    "pro",
+    "stud",
+    "learn",
+    "experiments"
+  ],
+  "keywords": []
+}
