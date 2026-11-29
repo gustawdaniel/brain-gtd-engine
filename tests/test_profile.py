@@ -136,3 +136,19 @@ def test_save_does_not_touch_image_default(isolated, tmp_path):
     default_before = profile_module.DEFAULT_FILE.read_text(encoding="utf-8")
     profile_module.save({"owner": {"name": "Jan Przykładowy", "workstations": []}})
     assert profile_module.DEFAULT_FILE.read_text(encoding="utf-8") == default_before
+
+
+def test_display_name_and_env_override(isolated, monkeypatch):
+    """Imię do wyświetlania w UI: profil wygrywa, env jest fallbackiem."""
+    p = profile_module.profile()
+    assert p.display_name(default="Daniel") == "Daniel"
+
+    monkeypatch.setenv("OWNER_NAME", "Tester")
+    profile_module.invalidate_for_tests()
+    p2 = profile_module.profile()
+    assert p2.display_name(default="Daniel") == "Tester"
+
+    write(isolated, {"owner": {"name": "Użytkownik Z Profilu"}})
+    profile_module.invalidate_for_tests()
+    p3 = profile_module.profile()
+    assert p3.display_name(default="Daniel") == "Użytkownik Z Profilu"

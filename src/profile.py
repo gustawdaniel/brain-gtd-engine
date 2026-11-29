@@ -61,6 +61,11 @@ class Profile(BaseModel):
         """Imię właściciela albo neutralne określenie."""
         return self.owner.name.strip() or "użytkownika systemu"
 
+    def display_name(self, default: str = "") -> str:
+        """Imię do wyświetlania na kafelkach i tagach (np. w Decision Inbox)."""
+        import os
+        return self.owner.name.strip() or os.getenv("OWNER_NAME", "").strip() or os.getenv("BRAIN_OWNER_NAME", "").strip() or default
+
     def calendar_color_for(self, text: str) -> Optional[str]:
         """Kolor wydarzenia: pierwsza kategoria, której słowo pasuje do tekstu."""
         haystack = text.lower()
@@ -97,9 +102,12 @@ def _model_from(data: Dict[str, Any]) -> Profile:
         if isinstance(item, dict) and item.get("color_id")
     ]
     owner = data.get("owner") or {}
+    import os
+    env_owner = os.getenv("OWNER_NAME", "").strip() or os.getenv("BRAIN_OWNER_NAME", "").strip()
+    owner_name = str(owner.get("name", "") or "").strip() or env_owner
     return Profile(
         owner=Owner(
-            name=str(owner.get("name", "") or ""),
+            name=owner_name,
             workstations=[str(w) for w in owner.get("workstations") or []],
         ),
         assistant_role=str(data.get("assistant_role") or "osobistym asystentem i Chief of Staff"),

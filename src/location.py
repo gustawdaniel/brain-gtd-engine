@@ -1579,21 +1579,22 @@ LOCATION_DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
 
       <p style="font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 0;">
-        Wszystkie punkty są przyjmowane przez skonfigurowany ingress GPS lub bezpośrednio po sieci Tailscale. Wybierz aplikację, którą preferujesz:
+        Wszystkie punkty są przyjmowane przez skonfigurowany ingress GPS lub bezpośrednio po sieci Tailscale.
+        Dokładne adresy z wygenerowanym tokenem telemetrycznym znajdziesz w <a href="/setup" style="color: #38bdf8; text-decoration: underline; font-weight: 600;">panelu Setup (Krok 9)</a>.
       </p>
 
       <!-- 1. OwnTracks -->
       <div style="background: rgba(15,23,42,0.7); padding: 12px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.3);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-          <span style="font-weight: 700; color: #38bdf8; font-size: 13px;">1. OwnTracks (Rekomendowane — F-Droid / Play Store)</span>
+          <span style="font-weight: 700; color: #38bdf8; font-size: 13px;">1. OwnTracks (Rekomendowane — F-Droid / Play Store / App Store)</span>
           <span id="badge-owntracks" style="font-size: 10px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 2px 8px; border-radius: 10px;">Sprawdzanie...</span>
         </div>
         <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
           Tryb <em>Significant Changes</em> (praktycznie 0% baterii, wybudza się przy zmianie masztu/ruchu) + bufor offline.
         </div>
         <div style="font-size: 11px; color: #94a3b8; margin-bottom: 3px;">Ustaw w aplikacji: <strong>Preferences → Connection → Mode: HTTP</strong>, a pole <strong>Host</strong>:</div>
-        <input readonly type="text" value="http://brain/api/v1/telemetry/owntracks?token=BRAIN_TELEMETRY_TOKEN" style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #38bdf8; font-family: monospace; font-size: 11px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
-        <div style="font-size: 10px; color: #64748b; margin-top: 3px;">Bezpośrednio Tailscale: <code>http://brain/api/v1/telemetry/owntracks?token=BRAIN_TELEMETRY_TOKEN</code></div>
+        <input id="owntracks-url-input" readonly type="text" value="/api/v1/telemetry/owntracks?token=..." style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #38bdf8; font-family: monospace; font-size: 11px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
+        <div style="font-size: 10px; color: #64748b; margin-top: 3px;">Skopiuj pełny adres wraz z tokenem z panelu <a href="/setup" style="color: #38bdf8; text-decoration: underline;">/setup</a>.</div>
       </div>
 
       <!-- 2. GPSLogger -->
@@ -1605,19 +1606,20 @@ LOCATION_DASHBOARD_HTML = """<!DOCTYPE html>
         <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
           W ustawieniach włącz <em>Logowanie na niestandardowy adres URL (Custom URL)</em>:
         </div>
-        <input readonly type="text" value="http://brain/api/v1/telemetry/gpslogger?token=BRAIN_TELEMETRY_TOKEN&amp;lat=%LAT&amp;lon=%LON&amp;accuracy=%ACC&amp;battery=%BATT&amp;speed=%SPD&amp;time=%TIME" style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #34d399; font-family: monospace; font-size: 10px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
+        <input id="gpslogger-url-input" readonly type="text" value="/api/v1/telemetry/gpslogger?token=...&amp;lat=%LAT&amp;lon=%LON&amp;accuracy=%ACC&amp;battery=%BATT&amp;speed=%SPD&amp;time=%TIME" style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #34d399; font-family: monospace; font-size: 10px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
       </div>
 
       <!-- 3. Traccar Client -->
       <div style="background: rgba(15,23,42,0.7); padding: 12px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.3);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-          <span style="font-weight: 700; color: #f59e0b; font-size: 13px;">3. Traccar Client (OsmAnd Protocol — Play Store / F-Droid)</span>
+          <span style="font-weight: 700; color: #f59e0b; font-size: 13px;">3. Traccar Client (OsmAnd Protocol — Play Store / App Store)</span>
           <span id="badge-traccar" style="font-size: 10px; background: rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 2px 8px; border-radius: 10px;">Sprawdzanie...</span>
         </div>
         <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
-          Wpisz w polu <em>Server URL</em>:
+          W polu <em>Server URL</em> skasuj <code>http://demo.traccar.org:5055</code> (<strong>bez portu 5055</strong>!) i wklej adres z panelu Setup:
         </div>
-        <input readonly type="text" value="http://brain/api/v1/telemetry/traccar?token=BRAIN_TELEMETRY_TOKEN" style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #f59e0b; font-family: monospace; font-size: 11px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
+        <input id="traccar-url-input" readonly type="text" value="/api/v1/telemetry/traccar?id=...&amp;token=..." style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; color: #f59e0b; font-family: monospace; font-size: 11px; width: 100%; cursor: copy;" onclick="this.select(); navigator.clipboard.writeText(this.value);" title="Kliknij, aby skopiować" />
+        <div style="font-size: 10px; color: #64748b; margin-top: 3px;">Szczegóły konfiguracji i token znajdziesz w <a href="/setup" style="color: #f59e0b; text-decoration: underline;">/setup</a>.</div>
       </div>
 
       <div class="modal-actions" style="margin-top: 4px; display: flex; justify-content: space-between; align-items: center;">

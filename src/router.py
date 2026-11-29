@@ -70,7 +70,7 @@ Zasady klasyfikacji GTD i parsowania czasu:
 4. "clickup_list_name":
    - Wybierz klucz listy z sekcji LISTY CLICKUP DO WYBORU powyżej (albo null, jeśli żadna nie pasuje).
 5. Daty i godziny. ZASADA: termin wykonania (deadline) to NIE jest wydarzenie w kalendarzu.
-   - Tylko dla "calendar": "calendar_needed": true, "start_datetime" i "end_datetime" w ISO-8601.
+   - Tylko dla "calendar": "calendar_needed": true, "start_datetime" i "end_datetime" w ISO-8601 w lokalnej strefie {TZ_NAME}.
      - Np. "dzisiaj o 19.30 spotkanie z klientem do 22.00" -> start "{today_str}T19:30:00", end "{today_str}T22:00:00".
      - Podano tylko start -> end = start + 60 min. Podano tylko dzień bez godziny -> start "YYYY-MM-DDT00:00:00", end null (wydarzenie całodniowe).
    - Dla wszystkich innych typów: "calendar_needed": false, "start_datetime": null, "end_datetime": null.

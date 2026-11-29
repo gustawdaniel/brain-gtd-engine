@@ -319,6 +319,14 @@ def _save(entries: Dict[str, Dict[str, Any]], default: str, removed: Optional[se
         return False
 
 
+KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def _tombstones() -> set:
+    data = _read_json(config_path())
+    return {k for k, v in (data.get("lists") or {}).items() if isinstance(v, dict) and v.get("removed")}
+
+
 async def refresh(force_descriptions: bool = False) -> Dict[str, int]:
     """Uzupełnia brakujące ID z API ClickUp i aktualizuje nazwy/ścieżki.
 
@@ -376,7 +384,7 @@ async def refresh(force_descriptions: bool = False) -> Dict[str, int]:
         if found["description"] and (force_descriptions or not entry.get("description")):
             entry["description"] = found["description"]
 
-    saved = _save(entries, default_key())
+    saved = _save(entries, default_key(), _tombstones())
     invalidate()
     if stale:
         logger.warning(
@@ -394,14 +402,6 @@ async def refresh(force_descriptions: bool = False) -> Dict[str, int]:
 async def fetch_available() -> List[Dict[str, str]]:
     """Listy dostępne w workspace (dla kreatora mapowania w /setup)."""
     return await _fetch_clickup_lists()
-
-
-KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
-
-
-def _tombstones() -> set:
-    data = _read_json(config_path())
-    return {k for k, v in (data.get("lists") or {}).items() if isinstance(v, dict) and v.get("removed")}
 
 
 def save_registry(

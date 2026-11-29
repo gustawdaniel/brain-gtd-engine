@@ -357,3 +357,23 @@ def test_removed_key_stays_removed_even_if_image_grid_has_it(install_file, tmp_p
     # Ponowne dodanie zdejmuje znacznik usunięcia.
     cl.save_registry({"reading": {"id": "222"}}, default="inbox")
     assert cl.resolve_id("reading") == "222"
+
+
+def test_refresh_preserves_tombstones(install_file, tmp_path, monkeypatch):
+    """Odświeżenie list przez refresh() nie może przywracać usuniętych kluczy z obrazu."""
+    grid = tmp_path / "grid.json"
+    grid.write_text(json.dumps({"default": "inbox", "lists": {"inbox": {}, "reading": {"name": "reading"}}}), encoding="utf-8")
+    monkeypatch.setattr(cl, "DEFAULT_FILE", grid)
+    write(install_file, {"inbox": {"id": "111"}})
+    cl.save_registry({}, removed=["reading"], default="inbox")
+    assert "reading" not in cl.load_entries()
+
+    # Mock _fetch_clickup_lists
+    async def mock_fetch():
+        return [{"id": "111", "name": "Inbox", "path": "Inbox › List", "description": ""}]
+
+    monkeypatch.setattr(cl, "_fetch_clickup_lists", mock_fetch)
+    res = asyncio.run(cl.refresh())
+    assert res["error"] == 0
+    assert "reading" not in cl.load_entries()
+

@@ -75,3 +75,21 @@ def test_missing_list_id_fails_loudly(monkeypatch):
     monkeypatch.setattr(clickup_module, "resolve_list_id", lambda key: None)
     result = asyncio.run(clickup_module.create_clickup_task("Test", "opis", list_key="nie-ma"))
     assert result == {"status": "error", "reason": "no_list_id", "list_key": "nie-ma"}
+
+
+def test_start_datetime_respects_installation_timezone():
+    """start_datetime bez offsetu (z routera) musi zostać zinterpretowany w strefie instalacji."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from src.config import TZ
+
+    # 10:00 w strefie TZ (np. Europe/Warsaw)
+    asyncio.run(clickup_module.create_clickup_task(
+        "Spotkanie", "opis", start_datetime="2026-12-04T10:00:00"
+    ))
+    payload = _FakeClient.last_payload
+    assert payload is not None
+    assert payload.get("start_date_time") is True
+    expected_ms = int(datetime(2026, 12, 4, 10, 0, tzinfo=TZ).timestamp() * 1000)
+    assert payload.get("start_date") == expected_ms
+

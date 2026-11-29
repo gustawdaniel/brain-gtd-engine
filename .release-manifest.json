@@ -1,12 +1,12 @@
 {
   "target": "gtd-engine",
   "repo": "gustawdaniel/brain-gtd-engine",
-  "monorepo_sha": "f242b6f246ab848f7d7370e38f5c5fac6057effc",
-  "monorepo_tag": "v2026.11.14",
-  "monorepo_ref": "v2026.11.14",
-  "timestamp": "2026-11-29T08:24:48.479638+00:00",
-  "files_count": 52,
-  "total_size_bytes": 907921,
+  "monorepo_sha": "ec6ed2868ae21807a02cbfa4caf8e3050d6ae2cd",
+  "monorepo_tag": "v2026.11.15",
+  "monorepo_ref": "v2026.11.15",
+  "timestamp": "2026-11-29T09:11:52.131839+00:00",
+  "files_count": 53,
+  "total_size_bytes": 920026,
   "files": [
     {
       "path": ".gitignore",
@@ -80,13 +80,13 @@
     },
     {
       "path": "tests/test_clickup_lists.py",
-      "size": 13891,
-      "sha256": "bd187ad9395e112ab40b2979ff46b156545fa61e0a97a07a4899fd9a23f3674f"
+      "size": 14767,
+      "sha256": "d3d8e970298c3ce6bf07ab42d67a67c779781ade685436f95fbce0ae089e1626"
     },
     {
       "path": "tests/test_clickup_task.py",
-      "size": 2774,
-      "sha256": "27b9efbb0c35a3c07b0efd3393fd9977434dde8027ad15a7eaff2a19078b7c15"
+      "size": 3458,
+      "sha256": "ad914d0551fa27099d7f82b94011cc2d7547db89d63ae25365c69ffb4dbc8368"
     },
     {
       "path": "tests/test_config_optional_clickup.py",
@@ -120,8 +120,8 @@
     },
     {
       "path": "tests/test_profile.py",
-      "size": 5121,
-      "sha256": "2a0b8a77f532a59e555eb31af23482c999a4b8516771e8c03ab8bf1ee0c8a267"
+      "size": 5748,
+      "sha256": "7552d13517e981d59d8abdb5720485bb6659d559a1ed92d0cb4ff958a5ee54b7"
     },
     {
       "path": "tests/test_scout_worker.py",
@@ -137,6 +137,11 @@
       "path": "tests/test_storage_contract.py",
       "size": 5242,
       "sha256": "140d549582305cb16c767b0f623f59716c5060c1ac296aaeca398f6fbcc843d3"
+    },
+    {
+      "path": "tests/test_traccar.py",
+      "size": 1727,
+      "sha256": "8ad41713476da5b5ad179111bd654575326f16749bc64d5204a40415f52a9403"
     },
     {
       "path": "scripts/import_google_takeout.py",
@@ -160,8 +165,8 @@
     },
     {
       "path": "src/clickup_lists.py",
-      "size": 20277,
-      "sha256": "2bd2b36ca9f83e7606d2c7544b1d36e3ff7cb664b4e3f3e615b99d6a9891e1aa"
+      "size": 20292,
+      "sha256": "0e1e8fe9ca03620fdc98bfb8f797aed0a129604d9dee3d55c6bc42f00125c487"
     },
     {
       "path": "src/config.py",
@@ -175,8 +180,8 @@
     },
     {
       "path": "src/google_calendar.py",
-      "size": 20293,
-      "sha256": "a51ff9388f429e7faece5c8a479553b7ddf2e3fcd762fdd413c7fb48b3b279a2"
+      "size": 20990,
+      "sha256": "f574795a6130cbdf4a3718413cfee9466e191f1e366cad9126113db338daa002"
     },
     {
       "path": "src/installation.py",
@@ -185,8 +190,8 @@
     },
     {
       "path": "src/journal.py",
-      "size": 61671,
-      "sha256": "8b78b4ddc59e946486feafd72755c8426756f2faa3ca8e64dbf4bde9372701c8"
+      "size": 62948,
+      "sha256": "74f6ab614b331dd8dc3d477ff87d8b047fa4ff2a20930da86a8dec73ee67f268"
     },
     {
       "path": "src/journal_projects.py",
@@ -200,13 +205,13 @@
     },
     {
       "path": "src/location.py",
-      "size": 104377,
-      "sha256": "5a89c7621074b90a86ba07ea621f23525d6cda3665998f284fecd8d5e62d3fd3"
+      "size": 104866,
+      "sha256": "2ef4d2bfa7b24af7c90f6a695202f1e845eaa3a9a1ba337ec1214ecb45cacdd0"
     },
     {
       "path": "src/main.py",
-      "size": 65295,
-      "sha256": "e6fd5de837eea265d74607bc5f64eaf6a81b054e60345427a55b44dd9c115722"
+      "size": 70529,
+      "sha256": "bb6354fbbb1ad55569f62726352e8d4dab8085c44c504b98f3e4f83bc0449f90"
     },
     {
       "path": "src/markdown_store.py",
@@ -230,8 +235,8 @@
     },
     {
       "path": "src/profile.py",
-      "size": 6597,
-      "sha256": "7d10160236d458138540126d3db206876f98b19a19e53a268b729640812663d1"
+      "size": 7047,
+      "sha256": "ec36a0fd65078894eb59594326871a59055301e5a7259e2fa4ad7e010b375e9b"
     },
     {
       "path": "src/projects.py",
@@ -245,8 +250,8 @@
     },
     {
       "path": "src/router.py",
-      "size": 9605,
-      "sha256": "683753516d2b17a159defae115241d52dc919e81822d8529a4df3f5b9950cd45"
+      "size": 9634,
+      "sha256": "a0f84541262225d49da846a95238e382671a99ee5f597cf32ad1c078fd04cf4b"
     },
     {
       "path": "src/scout_agent.py",

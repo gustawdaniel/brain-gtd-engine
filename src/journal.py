@@ -1108,49 +1108,76 @@ def build_journal_llm_prompt(date_str: str, data: Dict[str, Any]) -> str:
     return prompt
 
 async def generate_ai_journal_synthesis(date_str: str, data: Dict[str, Any]) -> str:
-    """Uses DeepSeek-V3 via official API to generate rigorous executive summary with Mermaid diagram."""
+    """Uses DeepSeek-V3 or Groq fallback to generate rigorous executive summary with Mermaid diagram."""
     prompt = build_journal_llm_prompt(date_str, data)
 
-    if not DEEPSEEK_API_KEY:
+    # 1. Try DeepSeek if configured
+    if DEEPSEEK_API_KEY:
+        try:
+            async with httpx.AsyncClient(timeout=90.0) as client:
+                resp = await client.post(
+                    "https://api.deepseek.com/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": "deepseek-chat",
+                        "messages": [
+                            {"role": "user", "content": prompt}
+                        ],
+                        "temperature": 0.3,
+                        "max_tokens": 3500
+                    }
+                )
+                if resp.status_code == 200:
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    return str(content).strip()
+                else:
+                    logger.warning(f"DeepSeek API error {resp.status_code}: {resp.text}")
+        except Exception as e:
+            logger.warning(f"Exception during DeepSeek synthesis: {e}")
+
+    # 2. Try Groq fallback if configured
+    if GROQ_API_KEY:
+        for groq_model in ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"):
+            try:
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    resp = await client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {GROQ_API_KEY}",
+                            "Content-Type": "application/json"
+                        },
+                        json={
+                            "model": groq_model,
+                            "messages": [
+                                {"role": "user", "content": prompt}
+                            ],
+                            "temperature": 0.3,
+                            "max_tokens": 3500
+                        }
+                    )
+                    if resp.status_code == 200:
+                        content = resp.json()["choices"][0]["message"]["content"]
+                        return str(content).strip()
+                    else:
+                        logger.warning(f"Groq API ({groq_model}) error {resp.status_code}: {resp.text}")
+            except Exception as e:
+                logger.warning(f"Exception during Groq ({groq_model}) synthesis: {e}")
+
+    if not DEEPSEEK_API_KEY and not GROQ_API_KEY:
         return (
-            f"> ℹ️ **Brak klucza DEEPSEEK_API_KEY w .env.**\n"
+            f"> ℹ️ **Brak klucza DEEPSEEK_API_KEY lub GROQ_API_KEY w .env.**\n"
             f"> Pełny prompt ze wszystkimi danymi jest dostępny pod adresem: "
             f"[/api/v1/journal/prompt?date={date_str}](/api/v1/journal/prompt?date={date_str}).\n"
             f"> Możesz skopiować go komendą `brain journal copy {date_str}` i wkleić do Claude lub Gemini."
         )
 
-    try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            resp = await client.post(
-                "https://api.deepseek.com/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
-                    "Content-Type": "application/json"
-                },
-                json={
-                    "model": "deepseek-chat",
-                    "messages": [
-                        {"role": "user", "content": prompt}
-                    ],
-                    "temperature": 0.3,
-                    "max_tokens": 3500
-                }
-            )
-            if resp.status_code == 200:
-                content = resp.json()["choices"][0]["message"]["content"]
-                return str(content).strip()
-            else:
-                logger.error(f"DeepSeek API error {resp.status_code}: {resp.text}")
-                return (
-                    f"> ⚠️ **Błąd API DeepSeek ({resp.status_code}):** {resp.text[:300]}\n"
-                    f"> Pełny prompt gotowy do skopiowania do Claude / Gemini: `brain journal copy {date_str}`."
-                )
-    except Exception as e:
-        logger.error(f"Exception during DeepSeek synthesis: {e}", exc_info=True)
-        return (
-            f"> ⚠️ **Wyjątek podczas generowania syntezy przez DeepSeek:** {e}\n"
-            f"> Pełny prompt gotowy do skopiowania: `brain journal copy {date_str}`."
-        )
+    return (
+        f"> ⚠️ **Błąd API podczas generowania syntezy AI przez DeepSeek i Groq.**\n"
+        f"> Pełny prompt gotowy do skopiowania do Claude / Gemini: `brain journal copy {date_str}`."
+    )
 
 async def get_journal_prompt(date_str: Optional[str] = None) -> str:
     """Builds and returns the full rich prompt for a given date."""

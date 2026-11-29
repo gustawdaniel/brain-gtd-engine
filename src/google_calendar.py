@@ -2,6 +2,7 @@ import os
 os.environ["NO_GCE_CHECK"] = "True"
 import logging
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from .config import TZ_NAME
@@ -32,7 +33,7 @@ def get_gcal_credentials():
     """Attempts to find and load Google Calendar credentials (Service Account or OAuth)."""
     # 1. Check explicit JSON key files
     for p in CREDENTIAL_CANDIDATE_PATHS:
-        if p and p.is_file():
+        if p and p.is_file() and p.stat().st_size > 0:
             try:
                 # Try as service account first
                 creds = service_account.Credentials.from_service_account_file(
@@ -193,10 +194,15 @@ def sync_pending_inbox_to_gcal(db_path: Path) -> List[Dict[str, Any]]:
 
     for r in _pending_calendar_items(db_path):
         start_dt = datetime.fromisoformat(r["start_datetime"])
+        if start_dt.tzinfo is None:
+            start_dt = start_dt.replace(tzinfo=ZoneInfo(TZ_NAME))
         all_day = start_dt.hour == 0 and start_dt.minute == 0 and not r["end_datetime"]
         duration = 60
         if r["end_datetime"]:
-            duration = max(15, int((datetime.fromisoformat(r["end_datetime"]) - start_dt).total_seconds() / 60))
+            end_dt_parsed = datetime.fromisoformat(r["end_datetime"])
+            if end_dt_parsed.tzinfo is None:
+                end_dt_parsed = end_dt_parsed.replace(tzinfo=ZoneInfo(TZ_NAME))
+            duration = max(15, int((end_dt_parsed - start_dt).total_seconds() / 60))
 
         res = create_calendar_event(
             title=r["title"],
@@ -301,7 +307,11 @@ def create_calendar_event(
     if not color_id:
         color_id = resolve_calendar_color(summary=title, list_name=list_name, project_slug=project_slug)
 
+    if start_dt.tzinfo is None:
+        start_dt = start_dt.replace(tzinfo=ZoneInfo(TZ_NAME))
     end_dt = start_dt + timedelta(minutes=duration_minutes)
+    if end_dt.tzinfo is None:
+        end_dt = end_dt.replace(tzinfo=ZoneInfo(TZ_NAME))
 
     if all_day:
         start = {"date": start_dt.date().isoformat()}
@@ -325,6 +335,10 @@ def create_calendar_event(
         event_body["recurrence"] = recurrence
     if location:
         event_body["location"] = location
+
+    user_email = os.environ.get("GOOGLE_USER_EMAIL")
+    if user_email and calendar_id != user_email:
+        event_body["attendees"] = [{"email": user_email, "responseStatus": "accepted"}]
 
     try:
         created = service.events().insert(calendarId=calendar_id, body=event_body).execute()

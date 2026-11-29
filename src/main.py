@@ -28,6 +28,8 @@ from .config import (
     CLICKUP_API_TOKEN,
     GROQ_API_KEY,
     TAVILY_API_KEY,
+    TZ,
+    TZ_NAME,
 )
 from .scout_worker import run_worker_loop
 from .observability import init_error_reporting
@@ -40,7 +42,7 @@ from .clickup_lists import refresh as refresh_clickup_lists_registry
 from .clickup_lists import load_entries as clickup_lists_load
 from .clickup_lists import config_path as clickup_lists_path
 from .clickup_lists import default_key as clickup_lists_default
-from .profile import describe as describe_profile
+from .profile import describe as describe_profile, profile
 from .profile import save as save_profile
 from .profile import Profile as InstallationProfile
 from .clickup import (
@@ -186,6 +188,16 @@ class LocationTelemetryRequest(BaseModel):
 @app.get("/api/v1/health")
 def health():
     gcal_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+    has_gcal = False
+    if gcal_path and os.path.isfile(gcal_path) and os.path.getsize(gcal_path) > 0:
+        has_gcal = True
+    else:
+        try:
+            creds, _ = get_gcal_credentials()
+            has_gcal = creds is not None
+        except Exception:
+            has_gcal = False
+
     return {
         "status": "ok",
         "service": "brain-gtd-engine",
@@ -193,8 +205,14 @@ def health():
         "has_clickup": bool(CLICKUP_API_TOKEN and len(CLICKUP_API_TOKEN) >= 10),
         "has_groq": bool(GROQ_API_KEY and len(GROQ_API_KEY) >= 10),
         "has_tavily": bool(TAVILY_API_KEY and len(TAVILY_API_KEY) >= 10),
-        "has_google_calendar": bool(gcal_path and os.path.exists(gcal_path)),
+        "has_google_calendar": has_gcal,
     }
+
+
+@app.get("/api/v1/calendar/status")
+def calendar_status():
+    """Diagnostyka połączenia z Google Calendar."""
+    return check_gcal_status()
 
 
 @app.get("/api/v1/clickup/lists", dependencies=[Depends(verify_auth)])
@@ -341,14 +359,20 @@ async def process_voice_or_text_inbox(
     gcal_res = {}
     gcal_event_id = None
     gcal_link = None
+    start_dt: Optional[datetime] = None
     event_end: Optional[datetime] = None
     if item_type == "calendar" and start_dt_str:
         try:
             start_dt = datetime.fromisoformat(start_dt_str)
+            if start_dt.tzinfo is None:
+                start_dt = start_dt.replace(tzinfo=TZ)
             all_day = start_dt.hour == 0 and start_dt.minute == 0 and not end_dt_str
             duration_minutes = 60
             if end_dt_str:
-                duration_minutes = max(15, int((datetime.fromisoformat(end_dt_str) - start_dt).total_seconds() / 60))
+                end_dt_parsed = datetime.fromisoformat(end_dt_str)
+                if end_dt_parsed.tzinfo is None:
+                    end_dt_parsed = end_dt_parsed.replace(tzinfo=TZ)
+                duration_minutes = max(15, int((end_dt_parsed - start_dt).total_seconds() / 60))
             event_end = start_dt + timedelta(days=1) if all_day else start_dt + timedelta(minutes=duration_minutes)
 
             cal_desc_parts = [
@@ -371,6 +395,9 @@ async def process_voice_or_text_inbox(
                 gcal_event_id = gcal_res.get("event_id")
                 gcal_link = gcal_res.get("html_link")
                 logger.info(f"Created Google Calendar event for '{title}': {gcal_link}")
+            else:
+                cal_err = gcal_res.get("error") or "Google Calendar nie jest skonfigurowany"
+                logger.warning(f"Google Calendar event not created for '{title}': {cal_err}")
         except Exception as e:
             logger.error(f"Error creating Google Calendar event: {e}")
 
@@ -427,18 +454,54 @@ async def process_voice_or_text_inbox(
             priority=4,
             tags=tags
         )
-    elif item_type == "calendar" and decision.get("followup_title") and event_end:
-        followup_desc = f"Weryfikacja rezultatu wydarzenia **{title}**.\n\n"
-        if gcal_link:
-            followup_desc += f"📅 Wydarzenie: {gcal_link}\n\n"
-        clickup_res = await create_clickup_task(
-            title=decision["followup_title"],
-            description=followup_desc + desc,
-            list_key=list_key,
-            tags=["gtd-followup"],
-            start_datetime=event_end.isoformat(),
-            due_date_str=(event_end + timedelta(days=1)).strftime("%Y-%m-%d")
-        )
+    elif item_type == "calendar":
+        if gcal_res.get("status") == "created":
+            time_str = f"{start_dt.strftime('%H:%M')} - {event_end.strftime('%H:%M')}" if (start_dt and event_end) else ""
+            cal_desc = (
+                f"### 📅 Wydarzenie w Google Calendar:\n"
+                f"🔗 [{title}]({gcal_link})\n\n"
+                f"**Termin:** {start_dt.strftime('%Y-%m-%d') if start_dt else ''} {time_str}\n\n"
+                f"{desc}"
+            )
+            clickup_res = await create_clickup_task(
+                title=f"📅 {title}",
+                description=cal_desc,
+                list_key=list_key,
+                tags=["gtd-calendar"],
+                start_datetime=start_dt.isoformat() if start_dt else None,
+                end_datetime=event_end.isoformat() if event_end else None,
+                priority=3,
+            )
+            summary_notif = f"📅 Dodano do kalendarza: {title} ({time_str or 'cały dzień'})"
+
+            if decision.get("followup_title") and event_end and clickup_res.get("task_id"):
+                f_title = decision["followup_title"]
+                if not any(f_title.lower().startswith(p) for p in ("weryfikacja", "followup", "spisać", "ustalenia", "podsumować")):
+                    f_title = f"Weryfikacja: {f_title}"
+                followup_desc = f"Weryfikacja rezultatu wydarzenia **{title}**.\n\n📅 Wydarzenie w kalendarzu: {gcal_link}\n\n" + desc
+                await create_clickup_task(
+                    title=f_title,
+                    description=followup_desc,
+                    list_key=list_key,
+                    tags=["gtd-followup"],
+                    parent=clickup_res["task_id"],
+                    start_datetime=event_end.isoformat(),
+                    due_date_str=(event_end + timedelta(days=1)).strftime("%Y-%m-%d")
+                )
+        else:
+            # Fallback do ClickUp, gdy kalendarz Google jest nieskonfigurowany lub zwrócił błąd
+            cal_err = gcal_res.get("error") or "Kalendarz Google niedostępny"
+            fallback_desc = f"⚠️ **Uwaga: Wydarzenie nie trafiło do Google Calendar** ({cal_err}).\n\n" + desc
+            clickup_res = await create_clickup_task(
+                title=f"📅 {title}",
+                description=fallback_desc,
+                list_key=list_key,
+                tags=["gtd-calendar", "gcal-fallback"],
+                start_datetime=start_dt.isoformat() if start_dt else None,
+                end_datetime=event_end.isoformat() if event_end else None,
+                priority=3,
+            )
+            summary_notif = f"⚠️ Zapisano w ClickUp (brak Google Calendar): {title}"
 
     task_url = clickup_res.get("task_url")
 
@@ -502,9 +565,12 @@ async def get_recent_inbox(limit: int = 100):
 
     cu_map = await fetch_multiple_tasks(task_ids)
 
+    author = profile().display_name()
     result = []
     for r in rows:
         d = dict(r)
+        if author:
+            d["author"] = author
         raw_slug = d.get("project_slug") or "general"
         slug = raw_slug.lstrip("#").strip().lower()
         d["project_slug"] = slug
@@ -835,6 +901,26 @@ async def get_single_task_endpoint(task_id: str):
     return data
 
 
+@app.get("/api/v1/projects", dependencies=[Depends(verify_auth)])
+def get_projects_registry():
+    """Zwraca rejestr aktywnych projektów instalacji."""
+    from .projects import get_all_projects
+
+    raw_projects = get_all_projects()
+    normalized = {}
+    for slug, p in raw_projects.items():
+        if not isinstance(p, dict):
+            continue
+        proj_copy = dict(p)
+        if "clickup" in proj_copy and isinstance(proj_copy["clickup"], dict):
+            cu = dict(proj_copy["clickup"])
+            if "list_id" in cu and cu["list_id"] is not None:
+                cu["list_id"] = str(cu["list_id"])
+            proj_copy["clickup"] = cu
+        normalized[slug] = proj_copy
+    return {"projects": normalized}
+
+
 @app.get("/api/v1/projects/{project_slug}/note", dependencies=[Depends(verify_auth)])
 def get_project_note_data(project_slug: str):
     """Returns raw markdown notes and formatted HTML for a project."""
@@ -1095,6 +1181,7 @@ async def ingest_location_telemetry(request: Request):
     return {"status": "ok", "saved_points": saved_count}
 
 
+@app.post("/owntracks", dependencies=[Depends(verify_auth)])
 @app.post("/api/v1/telemetry/owntracks", dependencies=[Depends(verify_auth)])
 async def ingest_owntracks(request: Request):
     """Native OwnTracks HTTP mode endpoint (Android / iOS). Returns [] as required by OwnTracks specification."""
@@ -1122,6 +1209,8 @@ async def ingest_owntracks(request: Request):
     return []
 
 
+@app.get("/gpslogger", dependencies=[Depends(verify_auth)])
+@app.post("/gpslogger", dependencies=[Depends(verify_auth)])
 @app.get("/api/v1/telemetry/gpslogger", dependencies=[Depends(verify_auth)])
 @app.post("/api/v1/telemetry/gpslogger", dependencies=[Depends(verify_auth)])
 async def ingest_gpslogger(
@@ -1185,6 +1274,8 @@ async def ingest_gpslogger(
     return {"status": "error", "message": "Missing lat or lon parameter"}
 
 
+@app.get("/traccar", dependencies=[Depends(verify_auth)])
+@app.post("/traccar", dependencies=[Depends(verify_auth)])
 @app.get("/api/v1/telemetry/traccar", dependencies=[Depends(verify_auth)])
 @app.post("/api/v1/telemetry/traccar", dependencies=[Depends(verify_auth)])
 async def ingest_traccar(
@@ -1196,20 +1287,47 @@ async def ingest_traccar(
     speed: Optional[float] = None,
     timestamp: Optional[str] = None
 ):
-    """Receives location telemetry from Traccar Client (OsmAnd / Traccar protocol)."""
-    if lat is not None and lon is not None:
-        batt_val = (float(batt) / 100.0) if batt is not None else None
-        moving = (float(speed) > 1.0) if speed is not None else False
-        raw_payload = dict(request.query_params)
-        raw_payload["source"] = "traccar"
-        rec_time = timestamp
+    """Receives location telemetry from Traccar Client (OsmAnd / Traccar protocol, query, form or JSON)."""
+    raw_payload = dict(request.query_params) if request.query_params else {}
+    raw_payload["source"] = "traccar"
+    if request.method == "POST":
+        try:
+            raw_body = (await request.body()).decode("utf-8", "replace").strip()
+            try:
+                body = json.loads(raw_body) if raw_body else {}
+            except ValueError:
+                body = {k: v[-1] for k, v in parse_qs(raw_body).items()}
+            if isinstance(body, dict):
+                raw_payload.update(body)
+                raw_payload["source"] = "traccar"
+        except Exception:
+            pass
+
+    def pick(*keys):
+        for k in keys:
+            if raw_payload.get(k) not in (None, ""):
+                return raw_payload[k]
+        return None
+
+    lat_val = pick("lat", "latitude")
+    lon_val = pick("lon", "lng", "longitude")
+    accuracy_val = pick("accuracy", "acc", "hdop")
+    batt_val = pick("batt", "battery")
+    speed_val = pick("speed", "spd")
+    rec_time = pick("timestamp", "time")
+
+    if lat_val is not None and lon_val is not None:
+        battery_calc = None
+        if batt_val is not None:
+            battery_calc = float(batt_val) / 100.0 if float(batt_val) > 1.0 else float(batt_val)
+        moving = (float(speed_val) > 1.0) if speed_val is not None else False
 
         save_location_point(
-            lat=float(lat),
-            lon=float(lon),
-            accuracy=accuracy,
-            battery=batt_val,
-            speed=float(speed) if speed is not None else None,
+            lat=float(lat_val),
+            lon=float(lon_val),
+            accuracy=float(accuracy_val) if accuracy_val not in (None, "") else None,
+            battery=battery_calc,
+            speed=float(speed_val) if speed_val is not None else None,
             moving=moving,
             raw_payload=raw_payload,
             recorded_at=rec_time
